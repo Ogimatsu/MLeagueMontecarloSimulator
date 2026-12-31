@@ -36,12 +36,18 @@ python -m simulate.main
 MLeagueMontecarloSimulator/
 ├── analyze/                      # シミュレーション結果の分析
 │   └── analyze.ipynb             # 集計・可視化用のNotebook
+├── benchmark/                    # 実行時間・使用メモリの計測
+│   ├── __init__.py
+│   ├── measure_time.py           # シミュレーション・CSV出力時間の計測
+│   └── measure_memory.py         # 使用メモリ・CSVファイル容量の計測
 ├── common/                       # 共通処理
 │   └── const.py                  # 定数
 ├── create_csv/                   # CSV出力処理
 │   ├── __init__.py
 │   └── create_csv.py             # シミュレーション結果のCSV出力
 ├── docs/
+│   ├── aws/                      # AWS関連のドキュメント
+│   │   └── benchmark.md          # AWS移行前の性能計測結果・計測方法
 │   └── specification.md          # 仕様書
 ├── output/                       # 作成したCSVファイルの出力場所
 ├── simulate/                     # シミュレーション本体
