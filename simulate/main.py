@@ -3,14 +3,11 @@ from simulate.schedule import create_schedule
 from simulate.simulate_phase import carry_over_points, simulate_phase
 from create_csv.create_csv import create_csv
 from copy import deepcopy
-from time import perf_counter
 from pathlib import Path
 from datetime import datetime
 
 def main():
     """指定シーズン数を実行してその結果を返す"""
-    start_time = perf_counter()
-
     team_names = [
         "Ａチーム",
         "Ｂチーム",
@@ -128,14 +125,16 @@ def main():
         season_result["teams"] = team_results
         simulate_result.append(season_result)
 
-    print(f"指定シーズン取得処理時間: {perf_counter() - start_time:.3f}秒")
     return simulate_result
 
 
 if __name__ == "__main__":
     result = main()
+
+    # CSV出力のためのパスの指定
     project_root = Path(__file__).resolve().parent.parent
     now = datetime.now()
     file_name = f"m_league_simulate_result_{now.strftime('%Y%m%d%H%M%S%f')}.csv"
     output_path = project_root / "output" / file_name
+
     create_csv(result, output_path)

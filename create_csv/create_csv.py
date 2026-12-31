@@ -1,10 +1,7 @@
 import csv
-from time import perf_counter
 
 def create_csv(simulate_result: list, output_path: str):
     """シミュレーション結果をCSVファイルに出力する"""
-    start_time = perf_counter()
-
     columns = (
         "season",
         "team",
@@ -36,5 +33,3 @@ def create_csv(simulate_result: list, output_path: str):
                     **team_data
                 }
                 writer.writerow(row)
-
-        print(f"CSV出力処理時間: {perf_counter() - start_time:.3f}秒")
