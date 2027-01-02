@@ -28,6 +28,34 @@ python -m simulate.main
 データ分析は、`analyze\analyze.ipynb`を実行して行うことができます。
 `output`フォルダ内に複数のCSVファイルがある場合は、更新日時が最新のCSVファイルに対して分析を行います。
 
+### コマンドライン引数
+
+```powershell
+# デフォルト設定（現行制度）
+python -m simulate.main
+
+# 試行回数を変更
+python -m simulate.main --season-count 100000
+
+# レギュラー1位の持ち越し率を75%に変更
+python -m simulate.main --regular-first-carryover-rate 0.75
+
+# 複数の条件を指定
+python -m simulate.main --season-count 10000 --regular-first-carryover-rate 1.5 --seed 42
+```
+
+| 引数 | 内容 | デフォルト |
+|---|---|---|
+| `--season-count` | 試行回数（シーズン数） | `10000` |
+| `--regular-first-carryover-rate` | レギュラー1位の持ち越し率 | `0.5` |
+| `--semifinal-first-carryover-rate` | セミファイナル1位の持ち越し率 | `0.5` |
+| `--seed` | 乱数シード | `1` |
+
+持ち越し率は `0.75` が75%、`1.5` が150%を表します。
+同じ乱数列で条件を比較する場合は、シードと試行回数をそろえ、比較対象の持ち越し率だけを変更してください。
+
+持ち越しの計算ルールは[仕様書](docs/specification.md)を参照してください。
+
 ---
 
 ## ディレクトリ構成（抜粋）
