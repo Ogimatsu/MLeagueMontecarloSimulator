@@ -41,6 +41,7 @@ MLeagueMontecarloSimulator/
 │   ├── measure_time.py           # シミュレーション・CSV出力時間の計測
 │   └── measure_memory.py         # 使用メモリ・CSVファイル容量の計測
 ├── common/                       # 共通処理
+│   ├── config.py                 # 引数の設定
 │   └── const.py                  # 定数
 ├── create_csv/                   # CSV出力処理
 │   ├── __init__.py
@@ -57,6 +58,9 @@ MLeagueMontecarloSimulator/
 │   ├── schedule.py               # 対戦スケジュールの作成
 │   └── simulate_phase.py         # フェーズのシミュレーション
 ├── test/                         # テストコード
+│   ├── common/
+│   │   ├── __init__.py
+│   │   └── test_config.py
 │   ├── create_csv/
 │   │   ├── __init__.py
 │   │   └── test_create_csv.py
