@@ -14,25 +14,25 @@ parser = argparse.ArgumentParser()
 parser.add_argument(
     "--season-count",
     type=int,
-    default=10000,
+    default=SimulationConfig.season_count,
 )
 
 parser.add_argument(
     "--regular-first-carryover-rate",
     type=float,
-    default=0.5,
+    default=SimulationConfig.regular_first_carryover_rate,
 )
 
 parser.add_argument(
     "--semifinal-first-carryover-rate",
     type=float,
-    default=0.5,
+    default=SimulationConfig.semifinal_first_carryover_rate,
 )
 
 parser.add_argument(
     "--seed",
     type=int,
-    default=1,
+    default=SimulationConfig.seed,
 )
 
 def main(config: SimulationConfig):

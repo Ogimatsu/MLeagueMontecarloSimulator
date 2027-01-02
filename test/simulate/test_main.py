@@ -1,6 +1,9 @@
 from copy import deepcopy
 from decimal import Decimal, ROUND_CEILING
 from unittest.mock import patch
+
+import pytest
+
 from common.config import SimulationConfig
 from common import const
 from simulate.main import main
@@ -111,6 +114,98 @@ FINAL_RESULT_SEASON2 = make_phase_result(
 
 # シーズン全体のチーム
 EXPECTED_SEASON_TEAM_NAMES = set(TEAM_NAMES)
+
+
+@pytest.mark.parametrize("seed", [1, 42])
+def test_main_reproducibility(seed):
+    """同じ設定とシードで実処理を実行すると、全シーズンの結果が一致する。"""
+    config = SimulationConfig(season_count=10, seed=seed)
+
+    first_result = main(config)
+    second_result = main(config)
+
+    assert len(first_result) == config.season_count
+    assert first_result == second_result
+
+
+@pytest.mark.parametrize(
+    "field_name",
+    ["regular_first_carryover_rate", "semifinal_first_carryover_rate"],
+)
+def test_main_carryover_rate_with_actual_phases(field_name):
+    """持ち越し率を片方ずつ変更し、実処理の戻り値まで設定が反映される。"""
+    baseline_config = SimulationConfig(season_count=10, seed=1)
+    changed_config = SimulationConfig(season_count=10, seed=1, **{field_name: 0.75})
+    baseline = main(baseline_config)
+    changed = main(changed_config)
+    target_phase = (
+        const.REGULAR_PHASE
+        if field_name == "regular_first_carryover_rate"
+        else const.SEMIFINAL_PHASE
+    )
+
+    assert len(baseline) == len(changed) == baseline_config.season_count
+    for baseline_season, changed_season in zip(baseline, changed, strict=True):
+        assert baseline_season["season"] == changed_season["season"]
+        assert baseline_season["teams"].keys() == changed_season["teams"].keys()
+        for name, baseline_team in baseline_season["teams"].items():
+            changed_team = changed_season["teams"][name]
+            assert baseline_team["regular_end_rank"] == changed_team["regular_end_rank"]
+            assert (
+                baseline_team["regular_end_points"]
+                == changed_team["regular_end_points"]
+            )
+
+            # セミファイナル1位の持ち越し率だけを変えた場合、セミファイナル結果も共通。
+            if field_name == "semifinal_first_carryover_rate":
+                assert (
+                    baseline_team["semifinal_end_rank"]
+                    == changed_team["semifinal_end_rank"]
+                )
+                assert (
+                    baseline_team["semifinal_end_points"]
+                    == changed_team["semifinal_end_points"]
+                )
+
+            for prev_phase, next_phase, rate in (
+                (
+                    const.REGULAR_PHASE,
+                    const.SEMIFINAL_PHASE,
+                    changed_config.regular_first_carryover_rate,
+                ),
+                (
+                    const.SEMIFINAL_PHASE,
+                    const.FINAL_PHASE,
+                    changed_config.semifinal_first_carryover_rate,
+                ),
+            ):
+                start_points = changed_team[f"{next_phase}_start_points"]
+                if changed_team[f"{next_phase}_end_rank"] is None:
+                    assert start_points is None
+                    continue
+
+                # アプリの計算関数を使わず、十進数で小数第一位へ切り上げる。
+                expected_rate = (
+                    rate if changed_team[f"{prev_phase}_end_rank"] == 1 else 0.5
+                )
+                expected = (
+                    Decimal(str(changed_team[f"{prev_phase}_end_points"]))
+                    * Decimal(str(expected_rate))
+                ).quantize(Decimal("0.1"), rounding=ROUND_CEILING)
+                assert start_points == float(expected), (
+                    baseline_season["season"],
+                    name,
+                    next_phase,
+                    changed_team[f"{prev_phase}_end_points"],
+                    expected_rate,
+                )
+
+                # 変更対象の遷移では、前フェーズの2位以下の持ち越しは変わらない。
+                if (
+                    prev_phase == target_phase
+                    and changed_team[f"{prev_phase}_end_rank"] != 1
+                ):
+                    assert start_points == baseline_team[f"{next_phase}_start_points"]
 
 
 def test_main_applies_first_carryover_rates_to_correct_phases():

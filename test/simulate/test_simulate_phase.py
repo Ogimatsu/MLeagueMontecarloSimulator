@@ -80,6 +80,48 @@ FINAL_CARRY_OVER_TEAMS = {
             0.8,
             {"A": 98.5, "B": -61.5},
         ),
+        (
+            const.SEMIFINAL_PHASE,
+            const.REGULAR_PHASE,
+            SEMIFINAL_CARRY_OVER_TEAMS,
+            0,
+            {"A": 0, "B": -61.5},
+        ),
+        (
+            const.FINAL_PHASE,
+            const.SEMIFINAL_PHASE,
+            FINAL_CARRY_OVER_TEAMS,
+            1,
+            {"A": 123.1, "B": -61.5},
+        ),
+        (
+            const.FINAL_PHASE,
+            const.SEMIFINAL_PHASE,
+            FINAL_CARRY_OVER_TEAMS,
+            1.5,
+            {"A": 184.7, "B": -61.5},
+        ),
+        (
+            const.FINAL_PHASE,
+            const.SEMIFINAL_PHASE,
+            FINAL_CARRY_OVER_TEAMS,
+            0.0,
+            {"A": 0.0, "B": -61.5},
+        ),
+        (
+            const.SEMIFINAL_PHASE,
+            const.REGULAR_PHASE,
+            SEMIFINAL_CARRY_OVER_TEAMS,
+            1.0,
+            {"A": 123.1, "B": -61.5},
+        ),
+        (
+            const.SEMIFINAL_PHASE,
+            const.REGULAR_PHASE,
+            SEMIFINAL_CARRY_OVER_TEAMS,
+            1.5,
+            {"A": 184.7, "B": -61.5},
+        ),
     ],
 )
 def test_carry_over_points(
