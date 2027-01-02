@@ -1,4 +1,4 @@
-import math
+from decimal import Decimal, ROUND_CEILING
 
 from common import const
 from simulate.game import game
@@ -6,8 +6,11 @@ from simulate.game import game
 
 def round_up(prev_points):
     """小数第二位以下について、ポイントが増える方向へ調整して小数第一位までとする"""
-    adjusted_points = math.ceil(prev_points * 10) / 10
-    return adjusted_points
+    return float(
+        Decimal(str(prev_points)).quantize(
+            Decimal("0.1"), rounding=ROUND_CEILING
+        )
+    )
 
 
 def carry_over_points(
@@ -27,7 +30,8 @@ def carry_over_points(
             else const.CARRY_OVER_RATE
         )
         team_data[f"{next_phase}_start_points"] = round_up(
-            team_data[f"{prev_phase}_end_points"] * carry_over_rate
+            Decimal(str(team_data[f"{prev_phase}_end_points"]))
+            * Decimal(str(carry_over_rate))
         )
     return teams
 
