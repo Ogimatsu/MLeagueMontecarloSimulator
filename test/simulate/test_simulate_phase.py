@@ -27,43 +27,76 @@ def test_round_up(prev_points, expect_points):
 SEMIFINAL_CARRY_OVER_TEAMS = {
     "A": {
         "regular_end_points": 123.1,
+        "regular_end_rank": 1,
     },
     "B": {
         "regular_end_points": -123.1,
+        "regular_end_rank": 2,
     },
 }
 
 FINAL_CARRY_OVER_TEAMS = {
     "A": {
         "semifinal_end_points": 123.1,
+        "semifinal_end_rank": 1,
     },
     "B": {
         "semifinal_end_points": -123.1,
+        "semifinal_end_rank": 2,
     },
 }
 
 
 @pytest.mark.parametrize(
-    ("next_phase", "prev_phase", "teams", "expected"),
+    ("next_phase", "prev_phase", "teams", "prev_phase_rank_top_carryover_rate", "expected"),
     [
+        # 持越率をデフォルトの50%に設定した場合
         (
             const.SEMIFINAL_PHASE,
             const.REGULAR_PHASE,
             SEMIFINAL_CARRY_OVER_TEAMS,
+            const.CARRY_OVER_RATE,
             {"A": 61.6, "B": -61.5},
         ),
         (
             const.FINAL_PHASE,
             const.SEMIFINAL_PHASE,
             FINAL_CARRY_OVER_TEAMS,
+            const.CARRY_OVER_RATE,
             {"A": 61.6, "B": -61.5},
+        ),
+        # 持越率を任意の値に設定した場合
+        (
+            const.SEMIFINAL_PHASE,
+            const.REGULAR_PHASE,
+            SEMIFINAL_CARRY_OVER_TEAMS,
+            0.75,
+            {"A": 92.4, "B": -61.5},
+        ),
+        (
+            const.FINAL_PHASE,
+            const.SEMIFINAL_PHASE,
+            FINAL_CARRY_OVER_TEAMS,
+            0.8,
+            {"A": 98.5, "B": -61.5},
         ),
     ],
 )
-def test_carry_over_points(next_phase, prev_phase, teams, expected):
-    """全フェーズ終了時のMリーグポイントの50%を正しく持ち越せているか"""
+def test_carry_over_points(
+    next_phase,
+    prev_phase,
+    teams,
+    prev_phase_rank_top_carryover_rate,
+    expected
+):
+    """全フェーズ終了時のMリーグポイントを正しく持ち越せているか"""
     teams = deepcopy(teams)
-    result_teams = carry_over_points(next_phase, prev_phase, teams)
+    result_teams = carry_over_points(
+        next_phase,
+        prev_phase,
+        teams,
+        prev_phase_rank_top_carryover_rate
+    )
     for team_name, team_data in result_teams.items():
         assert team_data[f"{next_phase}_start_points"] == expected[team_name]
 
@@ -123,6 +156,13 @@ EXPECTED_ORDER = ["B", "A", "C", "D"]
             # ポイント持越分も加算されていること
             {"A": 30.0, "B": 80.0, "C": -20.0, "D": -90.0},
         ),
+        # 想定外のフェーズ名が指定された場合はValueErrorが発生すること
+        (
+            FINAL_TEAMS,
+            "hoge",
+            None,
+            "不正なフェーズ名が指定されました: hoge",
+        ),
     ],
 )
 def test_simulate_phase(teams, phase, schedule, expected):
@@ -138,7 +178,12 @@ def test_simulate_phase(teams, phase, schedule, expected):
             2,
         ),
     ):
-        test_result = simulate_phase(teams, phase, schedule)
+        try:
+            test_result = simulate_phase(teams, phase, schedule)
+        except ValueError as e:
+            assert str(e) == expected
+            return
+
         # ポイントが想定通りについているか
         for rank, (team_name, team_data) in enumerate(test_result, start=1):
             assert team_data[f"{phase}_end_points"] == expected[team_name]

@@ -1,13 +1,45 @@
 from common import const
+from common.config import SimulationConfig
 from simulate.schedule import create_schedule
 from simulate.simulate_phase import carry_over_points, simulate_phase
 from create_csv.create_csv import create_csv
 from copy import deepcopy
 from pathlib import Path
 from datetime import datetime
+import argparse
+import random
 
-def main():
+parser = argparse.ArgumentParser()
+
+parser.add_argument(
+    "--season-count",
+    type=int,
+    default=10000,
+)
+
+parser.add_argument(
+    "--regular-first-carryover-rate",
+    type=float,
+    default=0.5,
+)
+
+parser.add_argument(
+    "--semifinal-first-carryover-rate",
+    type=float,
+    default=0.5,
+)
+
+parser.add_argument(
+    "--seed",
+    type=int,
+    default=1,
+)
+
+def main(config: SimulationConfig):
     """指定シーズン数を実行してその結果を返す"""
+    # 同じ乱数の下でシミュレーションを実行するために、乱数のシードを設定する
+    random.seed(config.seed)
+
     team_names = [
         "Ａチーム",
         "Ｂチーム",
@@ -55,7 +87,7 @@ def main():
     simulate_result = []
 
     # ここから指定シーズン分実行する
-    for season_number in range(1, const.SEASON_COUNT + 1):
+    for season_number in range(1, config.season_count + 1):
         # 1シーズン分を格納
         season_result = {
             "season": season_number,
@@ -82,7 +114,8 @@ def main():
         semifinal_teams = carry_over_points(
             const.SEMIFINAL_PHASE,
             const.REGULAR_PHASE,
-            semifinal_teams
+            semifinal_teams,
+            config.regular_first_carryover_rate
         )
         semifinal_result = simulate_phase(
             semifinal_teams,
@@ -94,9 +127,10 @@ def main():
         final_teams = carry_over_points(
             const.FINAL_PHASE,
             const.SEMIFINAL_PHASE,
-            final_teams
+            final_teams,
+            config.semifinal_first_carryover_rate
         )
-        final_result =simulate_phase(final_teams, const.FINAL_PHASE)
+        final_result = simulate_phase(final_teams, const.FINAL_PHASE)
 
         # 全チームのシーズン成績を集約する
         team_results.update(dict(final_result))
@@ -129,7 +163,21 @@ def main():
 
 
 if __name__ == "__main__":
-    result = main()
+    # 引数を設定してシミュレーションできるようにする
+    args = parser.parse_args()
+
+    config = SimulationConfig(
+        season_count=args.season_count,
+        regular_first_carryover_rate=(
+            args.regular_first_carryover_rate
+        ),
+        semifinal_first_carryover_rate=(
+            args.semifinal_first_carryover_rate
+        ),
+        seed=args.seed,
+    )
+
+    result = main(config)
 
     # CSV出力のためのパスの指定
     project_root = Path(__file__).resolve().parent.parent

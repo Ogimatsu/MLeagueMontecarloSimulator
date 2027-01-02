@@ -1,7 +1,7 @@
 from copy import deepcopy
 from decimal import Decimal, ROUND_CEILING
 from unittest.mock import patch
-
+from common.config import SimulationConfig
 from common import const
 from simulate.main import main
 from test.test_data.simulate.test_data_main import (
@@ -113,8 +113,82 @@ FINAL_RESULT_SEASON2 = make_phase_result(
 EXPECTED_SEASON_TEAM_NAMES = set(TEAM_NAMES)
 
 
+def test_main_applies_first_carryover_rates_to_correct_phases():
+    """各フェーズの1位だけに個別の持ち越し率を適用する。"""
+    config = SimulationConfig(
+        season_count=2,
+        regular_first_carryover_rate=0.8,
+        semifinal_first_carryover_rate=0.6,
+        seed=1,
+    )
+    phase_results = iter(
+        deepcopy(
+            [
+                REGULAR_RESULT_SEASON1,
+                SEMIFINAL_RESULT_SEASON1,
+                FINAL_RESULT_SEASON1,
+                REGULAR_RESULT_SEASON2,
+                SEMIFINAL_RESULT_SEASON2,
+                FINAL_RESULT_SEASON2,
+            ]
+        )
+    )
+    start_points_by_phase = {
+        const.SEMIFINAL_PHASE: [],
+        const.FINAL_PHASE: [],
+    }
+
+    def fake_simulate_phase(teams, phase, schedule=None):
+        # モックの戻り値で置き換わる前に、実際に渡された持ち越しポイントを保存する。
+        if phase in start_points_by_phase:
+            start_points_by_phase[phase].append(
+                {
+                    name: data[f"{phase}_start_points"]
+                    for name, data in teams.items()
+                }
+            )
+        return next(phase_results)
+
+    with (
+        patch(
+            "simulate.main.create_schedule",
+            side_effect=deepcopy(
+                [REGULAR_SCHEDULE, SEMIFINAL_PLACEHOLDER_SCHEDULE]
+            ),
+        ),
+        patch("simulate.main.simulate_phase", side_effect=fake_simulate_phase),
+    ):
+        main(config)
+
+    # レギュラー1位（1シーズン目はA、2シーズン目はJ）は80%、他は50%。
+    assert start_points_by_phase[const.SEMIFINAL_PHASE] == [
+        {
+            "Ａチーム": 800.0,
+            "Ｂチーム": 450.0,
+            "Ｃチーム": 400.0,
+            "Ｄチーム": 350.0,
+            "Ｅチーム": 300.0,
+            "Ｆチーム": 250.0,
+        },
+        {
+            "Ｊチーム": 640.0,
+            "Ｉチーム": 360.0,
+            "Ｈチーム": 320.0,
+            "Ｇチーム": 280.0,
+            "Ｆチーム": 240.0,
+            "Ｅチーム": 200.0,
+        },
+    ]
+    # セミファイナル1位（1シーズン目はC、2シーズン目はI）は60%、他は50%。
+    assert start_points_by_phase[const.FINAL_PHASE] == [
+        {"Ｃチーム": 180.0, "Ａチーム": 125.0, "Ｆチーム": 100.0, "Ｂチーム": 75.0},
+        {"Ｉチーム": 144.0, "Ｇチーム": 100.0, "Ｊチーム": 80.0, "Ｈチーム": 60.0},
+    ]
+
+
 def test_main_multi_season():
     """複数シーズンの各フェーズ実行と、成績を含むリストの返却を確認する。"""
+    config = SimulationConfig(season_count=2, seed=1)
     phase_calls = []
     expected_seasons = [
         {
@@ -153,10 +227,6 @@ def test_main_multi_season():
 
     with (
         patch(
-            "simulate.main.const.SEASON_COUNT",
-            2,
-        ),
-        patch(
             "simulate.main.create_schedule",
             side_effect=deepcopy(
                 [REGULAR_SCHEDULE, SEMIFINAL_PLACEHOLDER_SCHEDULE]
@@ -167,7 +237,7 @@ def test_main_multi_season():
             side_effect=fake_simulate_phase,
         ) as mock_simulate_phase,
     ):
-        test_result = main()
+        test_result = main(config)
         # 2シーズン分の結果が、シーズン番号とチーム成績を持つこと
         assert isinstance(test_result, list)
         assert len(test_result) == len(expected_seasons) == 2

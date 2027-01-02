@@ -10,11 +10,24 @@ def round_up(prev_points):
     return adjusted_points
 
 
-def carry_over_points(next_phase: str, prev_phase: str, teams: dict):
-    """前フェーズ終了時点のMリーグポイントの50%を次フェーズに持ち越す"""
+def carry_over_points(
+        next_phase: str,
+        prev_phase: str,
+        teams: dict,
+        prev_phase_rank_top_carryover_rate: float = const.CARRY_OVER_RATE
+    ):
+    """
+        前フェーズ終了時点のMリーグポイントの50%を次フェーズに持ち越す
+        ただし、各フェーズの1位チームについては、別途設定した持越率（デフォルトは50%）に変更する
+    """
     for _, team_data in teams.items():
+        carry_over_rate = (
+            prev_phase_rank_top_carryover_rate
+            if team_data[f"{prev_phase}_end_rank"] == const.PHASE_RANK_TOP
+            else const.CARRY_OVER_RATE
+        )
         team_data[f"{next_phase}_start_points"] = round_up(
-            team_data[f"{prev_phase}_end_points"] * const.CARRY_OVER_RATE
+            team_data[f"{prev_phase}_end_points"] * carry_over_rate
         )
     return teams
 
@@ -61,7 +74,7 @@ def simulate_phase(
                     teams[team_name]["point"] + card_point, 1
                 )
             # print("1カード実行後全体成績", teams)
-    else:
+    elif phase == const.FINAL_PHASE:
         # ファイナルの場合は4チームしかないのでそのまま対戦を実行する
         for _ in range(const.FINAL_GAMES_PER_TEAM):
             game_result = game(teams)
@@ -71,6 +84,8 @@ def simulate_phase(
                 teams[team_name]["point"] = round(
                     teams[team_name]["point"] + team_point, 1
                 )
+    else:
+        raise ValueError(f"不正なフェーズ名が指定されました: {phase}")
 
     # 全カード消化後、Mリーグポイント順にチームを並べ替える
     phase_result = sorted(teams.items(), key=lambda x: x[1]["point"], reverse=True)
